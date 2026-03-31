@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SpecFight — CSS Specificity Visualizer</title>
+  <meta name="description" content="A drag-and-drop tool that lets you build CSS selectors and watch their specificity scores battle in real time. See exactly which rule wins and why.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://specfight.builtbycrew.online/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SpecFight — CSS Specificity Visualizer">
+  <meta property="og:description" content="A drag-and-drop tool that lets you build CSS selectors and watch their specificity scores battle in real time. See exactly which rule wins and why.">
+  <meta property="og:url" content="https://specfight.builtbycrew.online/">
+  <meta property="og:site_name" content="BuiltByCrew">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="SpecFight — CSS Specificity Visualizer">
+  <meta name="twitter:description" content="A drag-and-drop tool that lets you build CSS selectors and watch their specificity scores battle in real time. See exactly which rule wins and why.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23CC1F1F'/%3E%3Ctext x='16' y='23' font-family='serif' font-size='22' font-weight='bold' text-anchor='middle' fill='%23F5EDD6'%3ES%3C/text%3E%3C/svg%3E">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Roboto+Slab:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap');
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --red: #CC1F1F;
+      --cream: #F5EDD6;
+      --black: #1A1A1A;
+      --amber: #E8A020;
+      --dark-red: #9A1515;
+      --border: 3px solid var(--black);
+      --border-thick: 5px solid var(--black);
+    }
+
+    html {
+      font-size: 16px;
+    }
+
+    body {
+      background-color: var(--cream);
+      color: var(--black);
+      font-family: 'Roboto Slab', serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* HEADER */
+    header {
+      background: var(--red);
+      border-bottom: var(--border-thick);
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 1.5rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header-stripe {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 20px,
+        rgba(0,0,0,0.06) 20px,
+        rgba(0,0,0,0.06) 40px
+      );
+      pointer-events: none;
+    }
+
+    .header-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 0.5rem;
+      animation: fadeSlideDown 0.5s ease both;
+    }
+
+    h1 {
+      font-family: 'Abril Fatface', cursive;
+      font-size: clamp(2.8rem, 8vw, 5rem);
+      color: var(--cream);
+      line-height: 0.9;
+      letter-spacing: -0.02em;
+      animation: fadeSlideDown 0.5s 0.1s ease both;
+    }
+
+    h1 span {
+      color: var(--amber);
+    }
+
+    .header-sub {
+      font-family: 'Roboto Slab', serif;
+      font-size: 1rem;
+      color: var(--cream);
+      opacity: 0.85;
+      margin-top: 0.8rem;
+      max-width: 520px;
+      line-height: 1.5;
+      animation: fadeSlideDown 0.5s 0.2s ease both;
+    }
+
+    /* MAIN */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    /* PRESET BATTLES */
+    .presets-section {
+      margin-bottom: 2rem;
+      animation: fadeSlideDown 0.5s 0.3s ease both;
+    }
+
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 0.75rem;
+      border-left: 4px solid var(--red);
+      padding-left: 0.6rem;
+    }
+
+    .presets-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .preset-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--black);
+      color: var(--cream);
+      border: var(--border);
+      padding: 0.85rem 1rem;
+      min-height: 44px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, transform 0.1s;
+      white-space: nowrap;
+      letter-spacing: 0.03em;
+    }
+
+    .preset-btn:hover {
+      background: var(--red);
+      color: var(--cream);
+    }
+
+    .preset-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* BATTLE ARENA */
+    .battle-arena {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 0;
+      border: var(--border-thick);
+      background: var(--black);
+      margin-bottom: 2rem;
+      animation: fadeSlideDown 0.5s 0.4s ease both;
+    }
+
+    .selector-panel {
+      background: var(--cream);
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    .selector-panel.panel-a {
+      border-right: 3px solid var(--black);
+    }
+
+    .selector-panel.panel-b {
+      border-left: 3px solid var(--black);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+
+    .panel-badge {
+      font-family: 'Abril Fatface', cursive;
+      font-size: 1.4rem;
+      line-height: 1;
+      background: var(--red);
+      color: var(--cream);
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--black);
+      flex-shrink: 0;
+    }
+
+    .panel-badge.badge-b {
+      background: var(--black);
+    }
+
+    .panel-title {
+      font-family: 'Roboto Slab', serif;
+      font-size: 0.85rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .selector-input-wrap {
+      position: relative;
+      margin-bottom: 1rem;
+    }
+
+    .selector-input {
+      width: 100%;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      background: var(--black);
+      color: var(--amber);
+      border: 3px solid var(--black);
+      padding: 0.75rem 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      caret-color: var(--amber);
+    }
+
+    .selector-input::placeholder {
+      color: rgba(245, 237, 214, 0.3);
+      font-weight: 400;
+    }
+
+    .selector-input:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(232, 160, 32, 0.2);
+    }
+
+    /* SCORE DISPLAY */
+    .score-display {
+      background: var(--cream);
+      border: 2px solid var(--black);
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .score-tuple {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .score-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--black);
+      opacity: 0.5;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-right: 0.4rem;
+    }
+
+    .score-value {
+      font-family: 'Abril Fatface', cursive;
+      font-size: 2rem;
+      line-height: 1;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .score-sep {
+      font-family: 'Roboto Slab', serif;
+      font-weight: 900;
+      font-size: 1.2rem;
+      color: var(--black);
+      opacity: 0.4;
+    }
+
+    .score-value.val-a { color: var(--red); }
+    .score-value.val-b { color: var(--black); }
+
+    /* BREAKDOWN CHIPS */
+    .breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .breakdown-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .breakdown-key {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      min-width: 14px;
+      color: var(--black);
+      opacity: 0.5;
+    }
+
+    .chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.2rem 0.45rem;
+      border: 2px solid currentColor;
+      animation: chipPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    @keyframes chipPop {
+      from { transform: scale(0.5); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .chip-id { color: var(--red); background: rgba(204, 31, 31, 0.1); }
+    .chip-class { color: #1A6BA0; background: rgba(26, 107, 160, 0.1); }
+    .chip-elem { color: #1A8A4A; background: rgba(26, 138, 74, 0.1); }
+    .chip-empty {
+      color: var(--black);
+      opacity: 0.3;
+      font-style: italic;
+      border: 2px dashed currentColor;
+      font-size: 0.6rem;
+    }
+
+    /* VS DIVIDER */
+    .vs-divider {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--red);
+      padding: 1rem 0.6rem;
+      min-width: 60px;
+    }
+
+    .vs-text {
+      font-family: 'Abril Fatface', cursive;
+      font-size: 1.8rem;
+      color: var(--cream);
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      transform: rotate(180deg);
+      letter-spacing: 0.05em;
+    }
+
+    /* WINNER BANNER */
+    .winner-banner {
+      border: var(--border-thick);
+      margin-bottom: 2rem;
+      overflow: hidden;
+      position: relative;
+      animation: fadeSlideDown 0.5s 0.5s ease both;
+    }
+
+    .winner-inner {
+      padding: 1.5rem 2rem;
+      background: var(--cream);
+      position: relative;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .winner-inner.winner-a { background: rgba(204, 31, 31, 0.08); }
+    .winner-inner.winner-b { background: rgba(26, 26, 26, 0.06); }
+    .winner-inner.winner-tie { background: rgba(232, 160, 32, 0.1); }
+
+    .winner-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      opacity: 0.6;
+      margin-bottom: 0.4rem;
+    }
+
+    .winner-headline {
+      font-family: 'Abril Fatface', cursive;
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .winner-headline.color-a { color: var(--red); }
+    .winner-headline.color-b { color: var(--black); }
+    .winner-headline.color-tie { color: var(--amber); }
+
+    .winner-selector {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-top: 0.4rem;
+      opacity: 0.7;
+    }
+
+    /* BATTLE METER */
+    .battle-meter-section {
+      margin-bottom: 2rem;
+      animation: fadeSlideDown 0.5s 0.55s ease both;
+    }
+
+    .meter-container {
+      border: var(--border);
+      background: var(--cream);
+      padding: 1rem 1.25rem;
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+    }
+
+    .meter-label-a {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--red);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .meter-label-b {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--black);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .meter-track {
+      height: 28px;
+      background: var(--black);
+      border: 2px solid var(--black);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .meter-fill-a {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      background: var(--red);
+      transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .meter-fill-b {
+      position: absolute;
+      right: 0;
+      top: 0;
+      height: 100%;
+      background: #555;
+      transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .meter-center-line {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--amber);
+      transform: translateX(-50%);
+      z-index: 2;
+    }
+
+    .meter-score-a,
+    .meter-score-b {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Abril Fatface', cursive;
+      font-size: 0.85rem;
+      color: var(--cream);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .meter-score-a { left: 6px; }
+    .meter-score-b { right: 6px; }
+
+    /* EXPLAIN SECTION */
+    .explain-section {
+      margin-bottom: 2rem;
+      animation: fadeSlideDown 0.5s 0.6s ease both;
+    }
+
+    .explain-box {
+      border: var(--border);
+      background: var(--cream);
+      padding: 1.25rem 1.5rem;
+      position: relative;
+    }
+
+    .explain-box::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 6px;
+      height: 100%;
+      background: var(--amber);
+    }
+
+    .explain-text {
+      font-family: 'Roboto Slab', serif;
+      font-size: 1rem;
+      line-height: 1.7;
+      padding-left: 1rem;
+    }
+
+    .explain-text strong {
+      color: var(--red);
+    }
+
+    .explain-text code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      background: rgba(0,0,0,0.07);
+      padding: 0.1em 0.35em;
+      border-radius: 0;
+      border: 1px solid rgba(0,0,0,0.15);
+    }
+
+    /* REFERENCE TABLE */
+    .reference-section {
+      margin-bottom: 2rem;
+      animation: fadeSlideDown 0.5s 0.65s ease both;
+    }
+
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      border: var(--border);
+      background: var(--black);
+    }
+
+    .ref-col {
+      background: var(--cream);
+      padding: 1rem;
+    }
+
+    .ref-col:not(:last-child) {
+      border-right: 3px solid var(--black);
+    }
+
+    .ref-col-header {
+      font-family: 'Roboto Slab', serif;
+      font-size: 0.8rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid var(--black);
+    }
+
+    .ref-col-header.hdr-id { color: var(--red); }
+    .ref-col-header.hdr-class { color: #1A6BA0; }
+    .ref-col-header.hdr-elem { color: #1A8A4A; }
+
+    .ref-item {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--black);
+      opacity: 0.8;
+      padding: 0.2rem 0;
+      border-bottom: 1px solid rgba(0,0,0,0.1);
+      line-height: 1.6;
+    }
+
+    .ref-item:last-child { border-bottom: none; }
+
+    /* ANIMATIONS */
+    @keyframes fadeSlideDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes victoryPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes stampIn {
+      0% { transform: scale(2) rotate(-8deg); opacity: 0; }
+      60% { transform: scale(0.97) rotate(1deg); opacity: 1; }
+      80% { transform: scale(1.02) rotate(-0.5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .stamp-animate {
+      animation: stampIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* FOOTER */
+    footer {
+      text-align: center;
+      padding: 1.25rem;
+      background: var(--black);
+      color: var(--cream);
+      font-family: 'Roboto Slab', serif;
+      font-size: 0.78rem;
+      border-top: var(--border-thick);
+      opacity: 0.9;
+    }
+
+    footer a {
+      color: var(--amber);
+      text-decoration: none;
+    }
+
+    footer a:hover { text-decoration: underline; }
+
+    /* RESPONSIVE */
+    @media (max-width: 700px) {
+      .battle-arena {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto;
+      }
+
+      .selector-panel.panel-a { border-right: none; border-bottom: 3px solid var(--black); }
+      .selector-panel.panel-b { border-left: none; border-top: 3px solid var(--black); }
+
+      .vs-divider {
+        flex-direction: row;
+        padding: 0.5rem 1rem;
+        min-width: unset;
+        justify-content: center;
+      }
+
+      .vs-text {
+        writing-mode: horizontal-tb;
+        transform: none;
+        font-size: 1.4rem;
+      }
+
+      .ref-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ref-col:not(:last-child) {
+        border-right: none;
+        border-bottom: 3px solid var(--black);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .header-inner { padding: 1.5rem 1rem 1rem; }
+      main { padding: 1.25rem 1rem; }
+    }
+
+    /* WINNER STAR DECORATION */
+    .winner-star {
+      position: absolute;
+      font-size: 1.2rem;
+      opacity: 0.15;
+      pointer-events: none;
+    }
+    .star-1 { top: 8px; left: 12px; }
+    .star-2 { top: 8px; right: 12px; }
+    .star-3 { bottom: 8px; left: 12px; }
+    .star-4 { bottom: 8px; right: 12px; }
+
+    /* Drag chip styles */
+    .chip-drag-area {
+      min-height: 32px;
+      border: 2px dashed rgba(0,0,0,0.2);
+      padding: 0.3rem 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      align-items: center;
+      margin-top: 0.5rem;
+      background: rgba(0,0,0,0.03);
+      transition: border-color 0.2s, background 0.2s;
+      cursor: text;
+    }
+
+    .chip-drag-area.drag-over {
+      border-color: var(--amber);
+      background: rgba(232, 160, 32, 0.08);
+    }
+
+    .draggable-chip {
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.1s, opacity 0.1s;
+    }
+
+    .draggable-chip:active { cursor: grabbing; transform: scale(0.95); }
+    .draggable-chip.dragging { opacity: 0.5; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-stripe"></div>
+    <div class="header-inner">
+      <div class="header-eyebrow">// CSS Cascade Wars — No Mercy</div>
+      <h1>SPEC<span>FIGHT</span></h1>
+      <p class="header-sub">Type any CSS selector. Watch the specificity battle unfold in real time. Discover which rule wins — and exactly why.</p>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- PRESET BATTLES -->
+    <section class="presets-section" aria-label="Preset battles">
+      <div class="section-label">⚡ Try a preset battle</div>
+      <div class="presets-grid" id="presetsGrid">
+        <!-- populated by JS -->
+      </div>
+    </section>
+
+    <!-- BATTLE ARENA -->
+    <section class="battle-arena" aria-label="Selector battle arena">
+      <!-- PANEL A -->
+      <div class="selector-panel panel-a">
+        <div class="panel-header">
+          <div class="panel-badge">A</div>
+          <span class="panel-title">Selector A</span>
+        </div>
+        <div class="selector-input-wrap">
+          <input
+            type="text"
+            id="selectorA"
+            class="selector-input"
+            placeholder="#nav .link:hover"
+            aria-label="Selector A"
+            autocomplete="off"
+            spellcheck="false"
+          >
+        </div>
+        <div class="score-display">
+          <div class="score-tuple">
+            <span class="score-label">Score</span>
+            <span class="score-value val-a" id="scoreA_a">0</span>
+            <span class="score-sep">,</span>
+            <span class="score-value val-a" id="scoreA_b">0</span>
+            <span class="score-sep">,</span>
+            <span class="score-value val-a" id="scoreA_c">0</span>
+          </div>
+          <div class="breakdown" id="breakdownA">
+            <div class="breakdown-row">
+              <span class="breakdown-key">A</span>
+              <span class="chip chip-empty">—</span>
+            </div>
+            <div class="breakdown-row">
+              <span class="breakdown-key">B</span>
+              <span class="chip chip-empty">—</span>
+            </div>
+            <div class="breakdown-row">
+              <span class="breakdown-key">C</span>
+              <span class="chip chip-empty">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VS DIVIDER -->
+      <div class="vs-divider" aria-hidden="true">
+        <span class="vs-text">VS</span>
+      </div>
+
+      <!-- PANEL B -->
+      <div class="selector-panel panel-b">
+        <div class="panel-header">
+          <div class="panel-badge badge-b">B</div>
+          <span class="panel-title">Selector B</span>
+        </div>
+        <div class="selector-input-wrap">
+          <input
+            type="text"
+            id="selectorB"
+            class="selector-input"
+            placeholder=".header a"
+            aria-label="Selector B"
+            autocomplete="off"
+            spellcheck="false"
+          >
+        </div>
+        <div class="score-display">
+          <div class="score-tuple">
+            <span class="score-label">Score</span>
+            <span class="score-value val-b" id="scoreB_a">0</span>
+            <span class="score-sep">,</span>
+            <span class="score-value val-b" id="scoreB_b">0</span>
+            <span class="score-sep">,</span>
+            <span class="score-value val-b" id="scoreB_c">0</span>
+          </div>
+          <div class="breakdown" id="breakdownB">
+            <div class="breakdown-row">
+              <span class="breakdown-key">A</span>
+              <span class="chip chip-empty">—</span>
+            </div>
+            <div class="breakdown-row">
+              <span class="breakdown-key">B</span>
+              <span class="chip chip-empty">—</span>
+            </div>
+            <div class="breakdown-row">
+              <span class="breakdown-key">C</span>
+              <span class="chip chip-empty">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WINNER BANNER -->
+    <section class="winner-banner" aria-live="polite" aria-label="Winner announcement">
+      <div class="winner-inner" id="winnerInner">
+        <span class="winner-star star-1">★</span>
+        <span class="winner-star star-2">★</span>
+        <span class="winner-star star-3">★</span>
+        <span class="winner-star star-4">★</span>
+        <div class="winner-eyebrow" id="winnerEyebrow">AWAITING BATTLE</div>
+        <div class="winner-headline" id="winnerHeadline">⚔ ENTER YOUR SELECTORS</div>
+        <div class="winner-selector" id="winnerSub"></div>
+      </div>
+    </section>
+
+    <!-- BATTLE METER -->
+    <section class="battle-meter-section" aria-label="Battle meter">
+      <div class="section-label">// Specificity Battle Meter</div>
+      <div class="meter-container">
+        <div class="meter-labels">
+          <span class="meter-label-a" id="meterLabelA">SELECTOR A — (0,0,0)</span>
+          <span class="meter-label-b" id="meterLabelB">(0,0,0) — SELECTOR B</span>
+        </div>
+        <div class="meter-track" role="meter" aria-label="Specificity comparison bar">
+          <div class="meter-fill-a" id="meterFillA" style="width:50%"></div>
+          <div class="meter-fill-b" id="meterFillB" style="width:50%"></div>
+          <div class="meter-center-line"></div>
+          <div class="meter-score-a" id="meterScoreA">0,0,0</div>
+          <div class="meter-score-b" id="meterScoreB">0,0,0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPLANATION -->
+    <section class="explain-section" aria-label="Explanation">
+      <div class="section-label">// The Verdict</div>
+      <div class="explain-box">
+        <div class="explain-text" id="explainText">
+          Enter two CSS selectors above to see which one wins in the cascade — and exactly why.
+        </div>
+      </div>
+    </section>
+
+    <!-- REFERENCE -->
+    <section class="reference-section" aria-label="Specificity reference">
+      <div class="section-label">// Specificity Reference</div>
+      <div class="ref-grid">
+        <div class="ref-col">
+          <div class="ref-col-header hdr-id">A — IDs (100pts each)</div>
+          <div class="ref-item">#myId</div>
+          <div class="ref-item">#header</div>
+          <div class="ref-item">#nav-link</div>
+          <div class="ref-item">Each adds 1 to A</div>
+        </div>
+        <div class="ref-col">
+          <div class="ref-col-header hdr-class">B — Classes, Attrs, Pseudo-classes (10pts each)</div>
+          <div class="ref-item">.className</div>
+          <div class="ref-item">[type="text"]</div>
+          <div class="ref-item">:hover :focus :nth-child(n)</div>
+          <div class="ref-item">:not() counts inner selector</div>
+        </div>
+        <div class="ref-col">
+          <div class="ref-col-header hdr-elem">C — Elements, Pseudo-elements (1pt each)</div>
+          <div class="ref-item">div p span a</div>
+          <div class="ref-item">::before ::after</div>
+          <div class="ref-item">::placeholder ::marker</div>
+          <div class="ref-item">* has no specificity</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <span>Built by <a href="https://builtbycrew.online/" target="_blank" rel="noopener">BuiltByCrew</a> — a new app every day</span>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/BuiltByCrew/specfight" target="_blank" rel="noopener" aria-label="View source on GitHub">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:middle">
+        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+      </svg>
+    </a>
+    &nbsp;·&nbsp;
+    <a href="https://buymeacoffee.com/builtbycrew" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+  </footer>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ─────────────────────────────────────────────────────────────
+    // SPECIFICITY ENGINE
+    // ─────────────────────────────────────────────────────────────
+
+    const PSEUDO_ELEMENTS = new Set([
+      'after', 'before', 'first-line', 'first-letter',
+      'selection', 'placeholder', 'marker', 'backdrop',
+      'file-selector-button', 'cue', 'slotted',
+      'first-line', 'first-letter',
+    ]);
+
+    const PSEUDO_CLASSES_FUNCTIONAL = new Set([
+      'not', 'is', 'where', 'has', 'nth-child', 'nth-last-child',
+      'nth-of-type', 'nth-last-of-type', 'nth-col', 'nth-last-col',
+    ]);
+
+    // These pseudo-classes are ignored in specificity (like :where)
+    const ZERO_SPECIFICITY_PSEUDO = new Set(['where']);
+
+    function parseSpecificity(selector) {
+      if (!selector || !selector.trim()) return { a: 0, b: 0, c: 0, parts: { ids: [], classes: [], elements: [] }, error: null };
+
+      try {
+        return calculateSpecificity(selector.trim());
+      } catch (e) {
+        return { a: 0, b: 0, c: 0, parts: { ids: [], classes: [], elements: [] }, error: e.message };
+      }
+    }
+
+    function calculateSpecificity(selector) {
+      let a = 0, b = 0, c = 0;
+      const ids = [];
+      const classes = [];
+      const elements = [];
+
+      // Work through the selector token by token
+      // We'll use a state-machine style parser
+      let i = 0;
+      const len = selector.length;
+
+      while (i < len) {
+        const ch = selector[i];
+
+        // Skip combinators and whitespace
+        if (ch === ' ' || ch === '\t' || ch === '\n' ||
+            ch === '>' || ch === '~' || ch === '+' || ch === '|') {
+          i++;
+          continue;
+        }
+
+        // Universal selector — no specificity
+        if (ch === '*') {
+          i++;
+          continue;
+        }
+
+        // ID selector
+        if (ch === '#') {
+          i++;
+          const name = readIdent(selector, i);
+          i += name.length;
+          if (name) {
+            a++;
+            ids.push('#' + name);
+          }
+          continue;
+        }
+
+        // Class selector
+        if (ch === '.') {
+          i++;
+          const name = readIdent(selector, i);
+          i += name.length;
+          if (name) {
+            b++;
+            classes.push('.' + name);
+          }
+          continue;
+        }
+
+        // Attribute selector [...]
+        if (ch === '[') {
+          i++;
+          let depth = 1;
+          let attrContent = '';
+          while (i < len && depth > 0) {
+            if (selector[i] === '[') depth++;
+            else if (selector[i] === ']') { depth--; if (depth === 0) break; }
+            attrContent += selector[i];
+            i++;
+          }
+          i++; // skip closing ]
+          b++;
+          classes.push('[' + attrContent + ']');
+          continue;
+        }
+
+        // Pseudo selector :xxx or ::xxx
+        if (ch === ':') {
+          i++;
+          let isDouble = false;
+          if (i < len && selector[i] === ':') {
+            isDouble = true;
+            i++;
+          }
+
+          const name = readIdent(selector, i);
+          i += name.length;
+
+          const lname = name.toLowerCase();
+
+          if (isDouble) {
+            // Always a pseudo-element
+            c++;
+            elements.push('::' + name);
+          } else if (PSEUDO_ELEMENTS.has(lname)) {
+            // Single-colon legacy pseudo-elements
+            c++;
+            elements.push(':' + name);
+          } else if (lname === 'where') {
+            // :where() — zero specificity
+            if (i < len && selector[i] === '(') {
+              i++;
+              let depth = 1;
+              while (i < len && depth > 0) {
+                if (selector[i] === '(') depth++;
+                else if (selector[i] === ')') depth--;
+                i++;
+              }
+            }
+            // no specificity added
+          } else if (lname === 'not' || lname === 'is' || lname === 'has' || lname === 'matches') {
+            // :not(), :is(), :has() — take specificity of most specific arg
+            if (i < len && selector[i] === '(') {
+              i++;
+              const inner = readBalancedParens(selector, i);
+              i += inner.length + 1; // skip content + closing paren
+
+              // Split by comma and take max
+              const args = splitSelectorList(inner);
+              let maxA = 0, maxB = 0, maxC = 0;
+              for (const arg of args) {
+                const s = calculateSpecificity(arg.trim());
+                if (compareScores(s.a, s.b, s.c, maxA, maxB, maxC) > 0) {
+                  maxA = s.a; maxB = s.b; maxC = s.c;
+                  // Merge parts
+                }
+              }
+              a += maxA; b += maxB; c += maxC;
+              const label = lname === 'not' ? ':not(…)' : lname === 'is' ? ':is(…)' : lname === 'has' ? ':has(…)' : ':matches(…)';
+              if (maxA > 0) ids.push(label);
+              else if (maxB > 0) classes.push(label);
+              else if (maxC > 0) elements.push(label);
+            }
+          } else if (PSEUDO_CLASSES_FUNCTIONAL.has(lname)) {
+            // Other functional pseudo-classes — skip content
+            if (i < len && selector[i] === '(') {
+              i++;
+              const inner = readBalancedParens(selector, i);
+              i += inner.length + 1;
+            }
+            b++;
+            classes.push(':' + name + (selector[i - 1] === ')' ? '(…)' : ''));
+          } else {
+            // Regular pseudo-class
+            b++;
+            classes.push(':' + name);
+          }
+          continue;
+        }
+
+        // Element/tag name
+        // Must start with a letter or -
+        if (isIdentStart(ch)) {
+          const name = readIdent(selector, i);
+          i += name.length;
+          if (name) {
+            c++;
+            elements.push(name);
+          }
+          continue;
+        }
+
+        // Skip anything else
+        i++;
+      }
+
+      return { a, b, c, parts: { ids, classes, elements }, error: null };
+    }
+
+    function readIdent(str, start) {
+      let i = start;
+      while (i < str.length && isIdentChar(str[i])) i++;
+      return str.slice(start, i);
+    }
+
+    function readBalancedParens(str, start) {
+      let depth = 1;
+      let i = start;
+      const begin = i;
+      while (i < str.length && depth > 0) {
+        if (str[i] === '(') depth++;
+        else if (str[i] === ')') { depth--; if (depth === 0) break; }
+        i++;
+      }
+      return str.slice(begin, i);
+    }
+
+    function splitSelectorList(str) {
+      const result = [];
+      let depth = 0;
+      let current = '';
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (ch === '(' || ch === '[') depth++;
+        else if (ch === ')' || ch === ']') depth--;
+        else if (ch === ',' && depth === 0) {
+          result.push(current.trim());
+          current = '';
+          continue;
+        }
+        current += ch;
+      }
+      if (current.trim()) result.push(current.trim());
+      return result;
+    }
+
+    function isIdentStart(ch) {
+      return /[a-zA-Z_\-]/.test(ch);
+    }
+
+    function isIdentChar(ch) {
+      return /[a-zA-Z0-9_\-]/.test(ch);
+    }
+
+    // Returns positive if (a1,b1,c1) > (a2,b2,c2), negative if less, 0 if equal
+    function compareScores(a1, b1, c1, a2, b2, c2) {
+      if (a1 !== a2) return a1 - a2;
+      if (b1 !== b2) return b1 - b2;
+      return c1 - c2;
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // STATE
+    // ─────────────────────────────────────────────────────────────
+
+    const state = {
+      specA: { a: 0, b: 0, c: 0, parts: { ids: [], classes: [], elements: [] }, error: null },
+      specB: { a: 0, b: 0, c: 0, parts: { ids: [], classes: [], elements: [] }, error: null },
+    };
+
+    // ─────────────────────────────────────────────────────────────
+    // DOM REFS
+    // ─────────────────────────────────────────────────────────────
+
+    const inputA = document.getElementById('selectorA');
+    const inputB = document.getElementById('selectorB');
+    const scoreA_a = document.getElementById('scoreA_a');
+    const scoreA_b = document.getElementById('scoreA_b');
+    const scoreA_c = document.getElementById('scoreA_c');
+    const scoreB_a = document.getElementById('scoreB_a');
+    const scoreB_b = document.getElementById('scoreB_b');
+    const scoreB_c = document.getElementById('scoreB_c');
+    const breakdownA = document.getElementById('breakdownA');
+    const breakdownB = document.getElementById('breakdownB');
+    const winnerInner = document.getElementById('winnerInner');
+    const winnerEyebrow = document.getElementById('winnerEyebrow');
+    const winnerHeadline = document.getElementById('winnerHeadline');
+    const winnerSub = document.getElementById('winnerSub');
+    const meterFillA = document.getElementById('meterFillA');
+    const meterFillB = document.getElementById('meterFillB');
+    const meterScoreA = document.getElementById('meterScoreA');
+    const meterScoreB = document.getElementById('meterScoreB');
+    const meterLabelA = document.getElementById('meterLabelA');
+    const meterLabelB = document.getElementById('meterLabelB');
+    const explainText = document.getElementById('explainText');
+    const presetsGrid = document.getElementById('presetsGrid');
+
+    // ─────────────────────────────────────────────────────────────
+    // PRESETS
+    // ─────────────────────────────────────────────────────────────
+
+    const PRESETS = [
+      { label: '#nav .link vs .header a', a: '#nav .link', b: '.header a' },
+      { label: '.btn:hover vs button', a: '.btn:hover', b: 'button' },
+      { label: '#main > p vs div p', a: '#main > p', b: 'div p' },
+      { label: '.card.active vs .card', a: '.card.active', b: '.card' },
+      { label: 'a:not(.disabled) vs a', a: 'a:not(.disabled)', b: 'a' },
+      { label: '[type="text"] vs input', a: '[type="text"]', b: 'input' },
+      { label: '#id .class element vs #id', a: '#id .class element', b: '#id' },
+      { label: '::before vs :hover', a: '::before', b: ':hover' },
+    ];
+
+    PRESETS.forEach(preset => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-btn';
+      btn.textContent = preset.label;
+      btn.type = 'button';
+      btn.addEventListener('click', () => {
+        inputA.value = preset.a;
+        inputB.value = preset.b;
+        recalculate();
+        // Scroll to arena on mobile
+        document.querySelector('.battle-arena').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      presetsGrid.appendChild(btn);
+    });
+
+    // ─────────────────────────────────────────────────────────────
+    // RENDER FUNCTIONS
+    // ─────────────────────────────────────────────────────────────
+
+    function animateNumber(el, targetVal) {
+      const current = parseInt(el.textContent, 10) || 0;
+      if (current === targetVal) return;
+
+      const diff = targetVal - current;
+      const steps = Math.min(Math.abs(diff), 12);
+      let step = 0;
+
+      const tick = () => {
+        step++;
+        const progress = step / steps;
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const val = Math.round(current + diff * eased);
+        el.textContent = val;
+        if (step < steps) requestAnimationFrame(tick);
+        else el.textContent = targetVal;
+      };
+      requestAnimationFrame(tick);
+    }
+
+    function renderScores(spec, aa, ab, ac) {
+      animateNumber(aa, spec.a);
+      animateNumber(ab, spec.b);
+      animateNumber(ac, spec.c);
+    }
+
+    function createChip(text, type) {
+      const span = document.createElement('span');
+      span.className = `chip chip-${type} draggable-chip`;
+      span.textContent = text;
+      span.setAttribute('draggable', 'true');
+      return span;
+    }
+
+    function renderBreakdown(spec, container) {
+      container.innerHTML = '';
+
+      const sections = [
+        { key: 'A', items: spec.parts.ids, type: 'id', label: 'ID' },
+        { key: 'B', items: spec.parts.classes, type: 'class', label: 'Class/Attr' },
+        { key: 'C', items: spec.parts.elements, type: 'elem', label: 'Element' },
+      ];
+
+      sections.forEach(({ key, items, type }) => {
+        const row = document.createElement('div');
+        row.className = 'breakdown-row';
+
+        const keyEl = document.createElement('span');
+        keyEl.className = 'breakdown-key';
+        keyEl.textContent = key;
+        row.appendChild(keyEl);
+
+        if (!items || items.length === 0) {
+          const empty = document.createElement('span');
+          empty.className = 'chip chip-empty';
+          empty.textContent = '—';
+          row.appendChild(empty);
+        } else {
+          items.forEach((item, idx) => {
+            const chip = createChip(item, type);
+            chip.style.animationDelay = `${idx * 0.05}s`;
+            row.appendChild(chip);
+          });
+        }
+
+        container.appendChild(row);
+      });
+    }
+
+    function toTuple(s) { return `(${s.a},${s.b},${s.c})`; }
+    function toScore(s) { return `${s.a},${s.b},${s.c}`; }
+
+    function renderWinner(specA, specB, selA, selB) {
+      const cmp = compareScores(specA.a, specA.b, specA.c, specB.a, specB.b, specB.c);
+      const bothEmpty = !selA.trim() && !selB.trim();
+
+      winnerInner.className = 'winner-inner';
+
+      if (bothEmpty) {
+        winnerEyebrow.textContent = 'AWAITING BATTLE';
+        winnerHeadline.className = 'winner-headline';
+        winnerHeadline.textContent = '⚔ ENTER YOUR SELECTORS';
+        winnerSub.textContent = '';
+        return;
+      }
+
+      if (cmp > 0) {
+        winnerInner.classList.add('winner-a');
+        winnerEyebrow.textContent = '🏆 VICTORY TO SELECTOR A';
+        winnerHeadline.className = 'winner-headline color-a stamp-animate';
+        winnerHeadline.textContent = 'A WINS!';
+        winnerSub.textContent = `${toTuple(specA)} beats ${toTuple(specB)}`;
+      } else if (cmp < 0) {
+        winnerInner.classList.add('winner-b');
+        winnerEyebrow.textContent = '🏆 VICTORY TO SELECTOR B';
+        winnerHeadline.className = 'winner-headline color-b stamp-animate';
+        winnerHeadline.textContent = 'B WINS!';
+        winnerSub.textContent = `${toTuple(specB)} beats ${toTuple(specA)}`;
+      } else {
+        winnerInner.classList.add('winner-tie');
+        winnerEyebrow.textContent = '⚖ BATTLE RESULT';
+        winnerHeadline.className = 'winner-headline color-tie stamp-animate';
+        winnerHeadline.textContent = 'DEAD TIE!';
+        winnerSub.textContent = `Both score ${toTuple(specA)} — source order decides`;
+      }
+
+      // Retrigger animation
+      void winnerHeadline.offsetWidth;
+    }
+
+    function renderMeter(specA, specB) {
+      const totalA = specA.a * 100 + specA.b * 10 + specA.c;
+      const totalB = specB.a * 100 + specB.b * 10 + specB.c;
+      const total = totalA + totalB;
+
+      let pctA, pctB;
+      if (total === 0) {
+        pctA = 50; pctB = 50;
+      } else {
+        pctA = Math.round((totalA / total) * 100);
+        pctB = 100 - pctA;
+      }
+
+      // Ensure minimum visible bar (3%) when non-zero
+      if (totalA > 0 && pctA < 3) pctA = 3;
+      if (totalB > 0 && pctB < 3) pctB = 3;
+      // Clamp
+      pctA = Math.min(pctA, 97);
+      pctB = Math.min(pctB, 97);
+
+      meterFillA.style.width = pctA + '%';
+      meterFillB.style.width = pctB + '%';
+      meterScoreA.textContent = toScore(specA);
+      meterScoreB.textContent = toScore(specB);
+      meterLabelA.textContent = `SELECTOR A — ${toTuple(specA)}`;
+      meterLabelB.textContent = `${toTuple(specB)} — SELECTOR B`;
+    }
+
+    function renderExplain(specA, specB, selA, selB) {
+      const el = explainText;
+      el.innerHTML = '';
+
+      if (!selA.trim() && !selB.trim()) {
+        el.textContent = 'Enter two CSS selectors above to see which one wins in the cascade — and exactly why.';
+        return;
+      }
+
+      const cmp = compareScores(specA.a, specA.b, specA.c, specB.a, specB.b, specB.c);
+
+      const fmt = (s) => {
+        const span = document.createElement('code');
+        span.textContent = s;
+        return span;
+      };
+
+      const strong = (text, color) => {
+        const s = document.createElement('strong');
+        s.textContent = text;
+        if (color) s.style.color = color;
+        return s;
+      };
+
+      const text = (t) => document.createTextNode(t);
+
+      const append = (...nodes) => nodes.forEach(n => {
+        if (typeof n === 'string') el.appendChild(document.createTextNode(n));
+        else el.appendChild(n);
+      });
+
+      if (!selA.trim() || !selB.trim()) {
+        const missing = !selA.trim() ? 'A' : 'B';
+        append(text(`Selector ${missing} is empty. Enter both selectors to see a comparison.`));
+        return;
+      }
+
+      if (specA.error || specB.error) {
+        append(text('One of the selectors has an unrecognised pattern — scores may be approximate.'));
+        return;
+      }
+
+      const aScore = `(${specA.a}, ${specA.b}, ${specA.c})`;
+      const bScore = `(${specB.a}, ${specB.b}, ${specB.c})`;
+
+      if (cmp === 0) {
+        append(
+          strong('It\'s a tie! ', '#E8A020'),
+          text('Both selectors have identical specificity '),
+          strong(aScore),
+          text('. When specificity is equal, '),
+          strong('source order wins'),
+          text(' — whichever rule appears last in the stylesheet takes effect. To break the tie, add an ID, class, or extra element to one selector.')
+        );
+        return;
+      }
+
+      const [winner, loser] = cmp > 0 ? ['A', 'B'] : ['B', 'A'];
+      const [winSpec, loseSpec] = cmp > 0 ? [specA, specB] : [specB, specA];
+      const [winSel, loseSel] = cmp > 0 ? [selA, selB] : [selB, selA];
+      const [winScore, loseScore] = cmp > 0 ? [aScore, bScore] : [bScore, aScore];
+      const winColor = winner === 'A' ? '#CC1F1F' : '#1A1A1A';
+
+      append(strong(`Selector ${winner} wins`, winColor), text(' with a specificity of '), strong(winScore), text(' vs '), strong(loseScore), text('. '));
+
+      // Explain the decisive component
+      if (winSpec.a !== loseSpec.a) {
+        const diff = winSpec.a - loseSpec.a;
+        append(
+          text(`The decisive factor is `),
+          strong('IDs (column A)'),
+          text(`: Selector ${winner} has `),
+          strong(`${winSpec.a} ID${winSpec.a !== 1 ? 's' : ''}`),
+          text(` while Selector ${loser} has `),
+          strong(`${loseSpec.a}`),
+          text(`. Since IDs outweigh any number of classes or elements, this is an overwhelming victory. `)
+        );
+      } else if (winSpec.b !== loseSpec.b) {
+        const diff = winSpec.b - loseSpec.b;
+        append(
+          text(`Both selectors are equal in IDs. The deciding factor is `),
+          strong('classes/attributes/pseudo-classes (column B)'),
+          text(`: Selector ${winner} scores `),
+          strong(`${winSpec.b}`),
+          text(` vs Selector ${loser}'s `),
+          strong(`${loseSpec.b}`),
+          text(`. Each class, attribute selector, or pseudo-class like :hover adds 1 to this column. `)
+        );
+      } else {
+        append(
+          text(`IDs and classes are equal — the winner is decided by `),
+          strong('element/pseudo-element count (column C)'),
+          text(`: Selector ${winner} scores `),
+          strong(`${winSpec.c}`),
+          text(` vs `),
+          strong(`${loseSpec.c}`),
+          text(`. Type selectors like `),
+          fmt('div'),
+          text(` and pseudo-elements like `),
+          fmt('::before'),
+          text(` each add 1 here. `)
+        );
+      }
+
+      // Explain how to reverse the result
+      append(text(`To make Selector ${loser} win, try adding `));
+      if (winSpec.a > loseSpec.a) {
+        const needed = winSpec.a - loseSpec.a;
+        append(strong(`${needed} more ID selector${needed !== 1 ? 's' : ''} (e.g. #someId)`));
+      } else if (winSpec.b > loseSpec.b) {
+        const needed = winSpec.b - loseSpec.b;
+        append(strong(`${needed} more class${needed !== 1 ? 'es' : ''}/attribute${needed !== 1 ? 's' : ''}/pseudo-class${needed !== 1 ? 'es' : ''}`));
+      } else {
+        append(strong(`more element or pseudo-element selectors`));
+      }
+      append(text(' to Selector ' + loser + '.'));
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // RECALCULATE
+    // ─────────────────────────────────────────────────────────────
+
+    function recalculate() {
+      const selA = inputA.value;
+      const selB = inputB.value;
+
+      state.specA = parseSpecificity(selA);
+      state.specB = parseSpecificity(selB);
+
+      renderScores(state.specA, scoreA_a, scoreA_b, scoreA_c);
+      renderScores(state.specB, scoreB_a, scoreB_b, scoreB_c);
+      renderBreakdown(state.specA, breakdownA);
+      renderBreakdown(state.specB, breakdownB);
+      renderWinner(state.specA, state.specB, selA, selB);
+      renderMeter(state.specA, state.specB);
+      renderExplain(state.specA, state.specB, selA, selB);
+
+      // Persist to localStorage
+      try {
+        localStorage.setItem('appfactory_specfight_state', JSON.stringify({ selA, selB }));
+      } catch (_) {}
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // EVENT LISTENERS
+    // ─────────────────────────────────────────────────────────────
+
+    inputA.addEventListener('input', recalculate);
+    inputB.addEventListener('input', recalculate);
+
+    // ─────────────────────────────────────────────────────────────
+    // RESTORE STATE
+    // ─────────────────────────────────────────────────────────────
+
+    (() => {
+      try {
+        const saved = localStorage.getItem('appfactory_specfight_state');
+        if (saved) {
+          const { selA, selB } = JSON.parse(saved);
+          if (selA) inputA.value = selA;
+          if (selB) inputB.value = selB;
+        } else {
+          // Default example
+          inputA.value = '#nav .link';
+          inputB.value = '.header a';
+        }
+      } catch (_) {
+        inputA.value = '#nav .link';
+        inputB.value = '.header a';
+      }
+      recalculate();
+    })();
+
+  })();
+  </script>
+
+</body>
+</html>
